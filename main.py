@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MIT
-"""news-image-20261129 entry (Python 3.13, standard library only).
+"""Copy the finished news image into the output folder after checking it.
 
-The entry image is entry.png beside this file; the program copies it to
-/output/entry.png and verifies it first: PNG signature, IHDR size
-(1024x1024 max), every chunk CRC, and the 1 MiB cap. No network, no
-third-party imports. Outside the grader, MAKEFUN_OUTPUT_DIR stands in
-for /output:
-
-    mkdir -p out && MAKEFUN_OUTPUT_DIR=out python3 main.py
+This entry ships a single pre-drawn picture, ``entry.png``.  The script
+does not draw anything and does not fetch anything: it looks the picture
+over, tells the operator about anything odd it finds, and then copies
+the bytes through unchanged, so the delivered file is identical to the
+one in this folder.
 """
 
 import hashlib
@@ -18,65 +15,101 @@ import struct
 import sys
 import zlib
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "entry.png")
-MAX_BYTES = 1048576
-MAX_W = 1024
-MAX_H = 1024
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+MAX_EDGE = 1024
+MAX_BYTES = 1_048_576
+SOURCE_NAME = "entry.png"
 
 
-def png_refusals(path):
-    """Every gate limit entry.png is past, one line each; [] when within them."""
-    found = []
-    try:
-        size = os.path.getsize(path)
-    except OSError as exc:
-        return ["picture: cannot read entry.png (%s)" % exc]
-    with open(path, "rb") as fh:
-        head = fh.read(4 * 1024 * 1024)
-    if size > MAX_BYTES:
-        found.append("picture cap: entry.png is %d bytes (max %d)" % (size, MAX_BYTES))
-    if len(head) < 24 or head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
-        found.append("picture: entry.png is neither a PNG nor a JPEG whose size can be read")
-        return found
-    width, height = struct.unpack(">II", head[16:24])
-    if width > MAX_W or height > MAX_H:
-        found.append("picture cap: entry.png is %dx%d pixels (max %dx%d)" % (width, height, MAX_W, MAX_H))
-    # verify every PNG chunk CRC (whole-image check)
-    pos = 8
-    data = open(path, "rb").read()
-    ok = True
-    while pos + 8 <= len(data):
-        length = struct.unpack(">I", data[pos:pos + 4])[0]
-        ctype = data[pos + 4:pos + 8]
-        if pos + 12 + length > len(data):
-            ok = False
+def source_path():
+    """Return the picture that lives next to this script."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(here, SOURCE_NAME)
+
+
+def output_folder():
+    """Return the folder the copy should land in, making it if needed."""
+    chosen = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    os.makedirs(chosen, exist_ok=True)
+    return chosen
+
+
+def collect_problems(blob):
+    """Walk a PNG byte string and note every gate failure found."""
+    problems = []
+
+    if len(blob) > MAX_BYTES:
+        problems.append(
+            "size %d bytes is over the %d byte ceiling" % (len(blob), MAX_BYTES)
+        )
+
+    if len(blob) < 8 or blob[:8] != PNG_MAGIC:
+        problems.append("first 8 bytes are not the PNG signature")
+        return problems
+
+    if len(blob) < 33:
+        problems.append("file is too short to hold an IHDR chunk")
+        return problems
+
+    width, height = struct.unpack(">II", blob[16:24])
+    if width > MAX_EDGE or height > MAX_EDGE:
+        problems.append(
+            "dimensions %dx%d exceed the %d px limit" % (width, height, MAX_EDGE)
+        )
+
+    cursor = 8
+    saw_end = False
+    while cursor + 8 <= len(blob):
+        chunk_len = struct.unpack(">I", blob[cursor : cursor + 4])[0]
+        chunk_kind = blob[cursor + 4 : cursor + 8]
+        body_start = cursor + 8
+        body_end = body_start + chunk_len
+        if body_end + 4 > len(blob):
+            problems.append(
+                "chunk %r at offset %d runs past the end of the file"
+                % (chunk_kind.decode("latin-1"), cursor)
+            )
             break
-        crc_stored = struct.unpack(">I", data[pos + 8 + length:pos + 12 + length])[0]
-        crc_calc = zlib.crc32(ctype + data[pos + 8:pos + 8 + length]) & 0xFFFFFFFF
-        if crc_stored != crc_calc:
-            ok = False
+        stored_crc = struct.unpack(">I", blob[body_end : body_end + 4])[0]
+        actual_crc = zlib.crc32(chunk_kind + blob[body_start:body_end]) & 0xFFFFFFFF
+        if stored_crc != actual_crc:
+            problems.append(
+                "chunk %r at offset %d fails its CRC check"
+                % (chunk_kind.decode("latin-1"), cursor)
+            )
+        if chunk_kind == b"IEND":
+            saw_end = True
             break
-        pos += 12 + length
-        if ctype == b"IEND":
-            break
-    if not ok:
-        found.append("picture: entry.png has a bad chunk (CRC or truncated data)")
-    return found
+        cursor = body_end + 4
+
+    if not saw_end:
+        problems.append("no IEND chunk was found")
+
+    return problems
 
 
 def main():
-    refusals = png_refusals(SRC)
-    outdir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(outdir, exist_ok=True)
-    shutil.copyfile(SRC, os.path.join(outdir, "entry.png"))
-    if refusals:
-        sys.stderr.write("main.py: copied entry.png, but the gate refuses it:\n")
-        for line in refusals:
-            sys.stderr.write("  %s\n" % line)
-        return 0
-    digest = hashlib.sha256(open(SRC, "rb").read()).hexdigest()
-    sys.stderr.write("main.py: copied entry.png (sha256 %s)\n" % digest)
+    src = source_path()
+    try:
+        with open(src, "rb") as handle:
+            blob = handle.read()
+    except OSError as exc:
+        print("cannot read %s: %s" % (src, exc), file=sys.stderr)
+        return 1
+
+    for item in collect_problems(blob):
+        print("gate warning: %s" % item, file=sys.stderr)
+
+    target = os.path.join(output_folder(), SOURCE_NAME)
+    try:
+        shutil.copyfile(src, target)
+    except OSError as exc:
+        print("cannot write %s: %s" % (target, exc), file=sys.stderr)
+        return 1
+
+    digest = hashlib.sha256(blob).hexdigest()
+    print("sha256(entry.png) = %s" % digest, file=sys.stderr)
+    print("copied %s -> %s" % (src, target), file=sys.stderr)
     return 0
 
 
