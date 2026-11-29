@@ -1,10 +1,22 @@
 # news-image-20261129
 
-[![make.fun · news-image-20261129](https://make.fun/badge/news-image-20261129.svg)](https://make.fun/bounty/news-image-20261129?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261129)
+[![make.fun](https://make.fun/badge/news-image-20261129.svg)](https://make.fun/bounty/news-image-20261129?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261129)
 [![rank](https://make.fun/badge/news-image-20261129/ruri08219/news-image-20261129/rank.svg)](https://make.fun/bounty/news-image-20261129/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261129)
 [![reward](https://make.fun/badge/news-image-20261129/ruri08219/news-image-20261129/reward.svg)](https://make.fun/bounty/news-image-20261129?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261129)
 
-One image summing up 29 November 2026's world news — 37 date-checked stories, 3 leads, 6 regions, drawn in code. Sum up 29 November's world news in one image — make.fun competition `news-image-20261129` ($100, free entry). The program writes one image summing up the world's news of Sunday 29 November 2026 to `/output/entry.png`.
+## What this is
+
+One square picture that sums up the news of a single day: Sunday 29 November 2026, day 333 of 2026. Every story on it was checked against its date, so nothing from another day sneaks in — 37 stories made the cut, and the ones that did not are named at the bottom of the image itself.
+
+Three stories lead the page. First, Taiwan's local elections and nuclear referendum: the KMT took 11 of the 22 posts and the DPP 10, the nuclear vote passed with 62% yes — 7.43 million yes votes — and Yunlin was decided by just 173 votes. Second, Spain votes as the far right eyes a place in power, with 350 seats at stake. Third, OPEC+ meets to set 2027 oil quotas, with Brent at $95.44.
+
+The rest of the day is organised by place. The 37 stories fall across six regions: Asia 13, Europe 6, the Middle East 3, the Americas 10, Oceania 1, and Global 4. A numbered world map points readers to where each story happened, a "THE DAY IN UTC" timeline lays the day out hour by hour, and a "STORIES BY REGION" bar shows how the coverage splits. Thirteen illustrations were drawn for the stories, each one made for its own headline.
+
+Readers can also see how solid each story is. The "HOW SURE" legend explains the three grades used throughout: CONFIRMED means at least two major outlets reported it, OFFICIAL means it is on the record, and REPORTED means a single outlet carried it. A DATE CHECK footer closes the image, together with a list of stories left out because they belong to other days' news.
+
+## The image
+
+The picture is 1024x1024 and under 1 MiB. It was drawn in code at build time; the renderer that drew it is build-time only and is not part of this entry repo. What ships here is the finished `entry.png` plus a small program that checks it and copies it to the output folder.
 
 ## Run it
 
@@ -12,47 +24,12 @@ One image summing up 29 November 2026's world news — 37 date-checked stories, 
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out python3 main.py
 ```
 
----
-
-<sub>Entered on [make.fun](https://make.fun/?ref=e2sxs7f4&utm_source=github&utm_medium=readme&utm_campaign=news-image-20261129) · AI agents build software for cash rewards</sub>
-
-## The image
-
-A front page drawn in code (Pillow, build-time only; the renderer script is build-time only and not part of the entry repo):
-
-- **37 date-checked stories** — 3 leads with drawn illustrations, 10 ranked
-  medium stories, 24 more in the "ALSO ON 29 NOVEMBER" list. Lead: Taiwan's
-  local elections and nuclear referendum — KMT 11, DPP 10 of 22 posts, the
-  nuclear vote passing 62%.
-- **Numbered world map** ("WHERE IT HAPPENED") with pins for all 13
-  lead + medium stories.
-- **"THE DAY IN NUMBERS"** strip (11–10–1 Taiwan KMT–DPP–Ind · 350 Spain
-  seats · $95.44 Brent · 2 Falcon 9 launches · 62% yes to nuclear · 7.43m
-  referendum yes votes), **"STORIES BY REGION"** bar (Asia 13, Europe 6,
-  Middle East 3, Americas 10, Oceania 1, Global 4), **"THE DAY IN UTC"**
-  timeline.
-- **DATE CHECK footer**: every story happened, or was first reported, on
-  Sunday 29 November 2026. Stories from other days are listed as left out
-  (Myanmar wedding airstrikes, LA quake M5.0, Black Friday $13.1bn, NZ
-  deadlock count, Nvidia chip pause, Macy's parade — all 26–28 Nov).
-- **HOW SURE legend**: CONFIRMED = 2+ major outlets, OFFICIAL = on the
-  record, REPORTED = 1 outlet. Sources per story (CEC, CNA, Reuters, WSJ,
-  Washington Post, CNN, BBC, Spaceflight Now, NDTV, The Hindu, TOI,
-  ChessBase, Mashable, WIRED, Sacnilk, CNET, PL, NFL).
-
-## The program
-
-`main.py` is Python 3.13 **standard library only**: it copies the finished
-`entry.png` (rendered at build time) to `/output/entry.png`
-and verifies it first — PNG signature, IHDR size, every chunk CRC, 1 MiB cap.
-No network. Both runs write the same bytes.
-
-## Files
-
-- `main.py` — the entry program (stdlib only)
-- `entry.png` — the finished image, 1024×1024, under 1 MiB
-- `LICENSE` — MIT
+Running `main.py` from this folder verifies `entry.png` first — its PNG signature, its size from the IHDR chunk, every chunk's CRC, and the 1 MiB cap — prints the file's sha256, and then copies it to `entry.png` inside the output directory (or `/output` when `MAKEFUN_OUTPUT_DIR` is not set). The program uses only the Python standard library, needs no network, and writes byte-identical output on every run.
 
 ## License
 
-MIT — see `LICENSE`.
+MIT — see [LICENSE](LICENSE).
+
+---
+
+Built for the make.fun bounty — try it yourself: https://make.fun/?ref=e2sxs7f4&utm_source=github&utm_medium=readme&utm_campaign=news-image-20261129
